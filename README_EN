@@ -1,0 +1,132 @@
+How to Find Script Files:
+Open https://github.com/alice0775/userChrome.js and click [Go to file]. 
+Enter the filename of the script you are looking for into the text input field on the left, then click the corresponding entry in the list.
+Directories with higher numbers contain newer or recently updated scripts.
+Scripts located in directories with numbers *higher* than your current Firefox version number will *not* work in that version.
+Scripts located in directories with numbers *lower* than your current Firefox version number *might* work.
+
+How to Save Scripts:
+Click the script name, click the [RAW] button, and then select "Save As."
+Save the file using UTF-8 encoding *without* a BOM (Byte Order Mark).
+
+==================
+How to Install userChrome.js — Method 1:
+1. Save the following file directly into your application installation folder (e.g., `%ProgramFiles%\Mozilla Firefox`):
+117/install_folder/config.js
+
+2. Save the following file directly into the `defaults\pref` subdirectory within your application installation folder:
+117/install_folder\defaults\pref\config-prefs.js
+
+3. Create a `chrome` folder directly within your profile folder (e.g., `%APPDATA%\Mozilla\Firefox\Profiles\hogehoge.default`), and save one of the following files inside it:
+141/userChrome.js, 139/userChrome.js, 135/userChrome.js, or 106/userChrome.js
+If necessary, also save: 72/userChrome.css
+
+4. Save the specific script files you wish to use.
+
+5. As a precautionary measure, launch Firefox once with the `-purgecaches` option (e.g., `%ProgramFiles%\Mozilla Firefox\firefox.exe -purgecaches`).
+
+
+
+
+==================
+How to Install userChrome.js — Method 2 (https://github.com/xiaoxiaoflood/firefox-scripts):
+For versions 136 and higher, please also refer to https://github.com/xiaoxiaoflood/firefox-scripts/issues/343.
+
+This method has not been updated recently, so it has been removed.
+
+
+
+==================
+How to Install userChrome.js — Method 3 (https://bitbucket.org/BSTweaker/userchromejs/src/master/loader/):
+
+1. Ensure that `config.js` is set up and functional (for example, refer to steps 1 and 2 in Part 1).
+
+2. https://bitbucket.org/BSTweaker/userchromejs/src/master/loader/
+Modify the `config.js` code in accordance with the instructions at the link above.
+
+3. Save the following file to your `chrome` folder:
+https://bitbucket.org/BSTweaker/userchromejs/src/master/loader/UserChromeJSLoader.mjs
+
+4. (Optional) To sort scripts by load order (case-insensitive), and to enable toggling script activation/deactivation via a middle-click without closing the menu:
+
+--- org/UserChromeJSLoader.mjs	2025-05-20 13:28:55.155740200 +0900
++++ UserChromeJSLoader.mjs	2025-05-20 13:29:15.960386900 +0900
+@@ -1,17 +1,18 @@
+const ucjsLoaderConfig = {
+/* List the folders located under 'chrome' that contain .uc.js scripts; "." refers to the root of the 'chrome' folder itself. */
+subScriptFolders   : [".", "SubScript"],
+/* If set to true, scripts will be loaded in alphabetical order based on their filenames. */
+loadScriptsInOrder : true,
++    loadScriptsInOrderIgnoreCase : true,
+/* The filename for the configuration file saved directly within the 'chrome' folder. */
+configFileName     : "UserChromeJSLoader.config.json",
+/* The path to the editor used for editing scripts (accessed via a right-click in the menu). */
+editorPath         : "",
+};
+
+const mainChromeWindowURL = "chrome://browser/content/browser.xhtml";
+const chromeDir = PathUtils.join(PathUtils.profileDir, "chrome");
+const baseResourceURI = Components.stack.filename.slice(0, Components.stack.filename.lastIndexOf("/"));
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+setTimeout: "resource://gre/modules/Timer.sys.mjs",
+@@ -186,19 +187,25 @@ 
+this.scriptDirs = dirs; 
+this.scripts = []; 
+this.disabledScripts = null; 
+this.groupedScripts = new Map(); 
+this.config = new Config(PathUtils.join(chromeDir, ucjsLoaderConfig.configFileName)); 
+this.isReady = this.load(); 
+} 
+get sortedScripts() {
++ if (ucjsLoaderConfig.loadScriptsInOrderIgnoreCase) {
++ return this.scripts.sort((a, b) => {
++ return a.path.toLowerCase() > b.path.toLowerCase() ? 1 : -1;
++ });
++ } else { 
+return this.scripts.sort((a, b) => { 
+return a.path > b.path ? 1 : -1; 
+});
++ } 
+} 
+load() { 
+return new Promise(resolve => { 
+let newScripts = []; 
+let existingScripts = []; 
+let = promises []; 
+let start = Date.now(); 
+for (let dir of this.scriptDirs) {
+@@ -307,16 +314,28 @@ 
+}); 
+toolsMenu.querySelector("#UCJSLoader-sandboxed")?.addEventListener("command", event => { 
+let enabled = !!scriptLibrary.config.get("force_sandbox"); 
+scriptLibrary.config.set("force_sandbox", !enabled); 
+}); 
+toolsMenu.querySelector("#UCJSLoader-open-folder")?.addEventListener("command", event => { 
+Services.dirsvc.get("UChrm", Ci.nsIFile).launch(); 
+});
++ win.document.getElementById("UCJSLoader-menu").addEventListener("mouseup", event => {
++ const menuitem = event.target;
++ if (event.button == 1)
++ {
++ menuitem.setAttribute('closemenu', 'none');
++ menuitem.parentNode.addEventListener('popuphidden', () => {
++ menuitem.removeAttribute('closemenu');
++ }, { once: true });
++ if (event.ctrlKey)
++ menuitem.parentNode.hidePopup();
++ }
++ }); 
+toolsMenu.addEventListener("popupshowing", event => { 
+if (event.target !== toolsMenu) return; 
+let parentMenu = win.document.getElementById("UCJSLoader-menu"); 
+let target = parentMenu.querySelector("#UCJSLoader-submenu-0"); 
+while (target) { 
+let tmp = target.nextElementSibling; 
+target.remove(); 
+target = tmp;
+@@ -332,17 +351,17 @@ 
+let submenu = parentMenu.querySelector(`#UCJSLoader-submenu-${n++} menupopup`); 
+for (let script of value) { 
+let item = win.document.createXULElement("menuitem"); 
+item.
